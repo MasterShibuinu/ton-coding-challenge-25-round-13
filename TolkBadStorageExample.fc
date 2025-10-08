@@ -1,0 +1,24 @@
+;; Wrong design: appends new entries to dict indefinitely
+
+() recv_internal(cell in_msg_body, slice in_msg) impure {
+    ;; Load contract data
+    var ds = get_data().begin_parse();
+    var dict = ds~load_dict();
+
+    ;; Derive key from sender address
+    var sender = in_msg~load_msg_addr();
+    var key = slice_hash(sender);
+
+    ;; Create a small value cell (timestamp or payload)
+    var value = begin_cell()
+        .store_uint(now(), 64)
+        .end_cell();
+
+    ;; Insert new entry into the map
+    dict~udict_set_builder(256, key, begin_cell().store_ref(value));
+
+    ;; Write it back to persistent storage
+    set_data(begin_cell()
+        .store_dict(dict)
+        .end_cell());
+}
